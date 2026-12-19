@@ -370,20 +370,16 @@ void FiniteVolume<T, MemModel>::apply_geometric_conservation_law(
         });
 }
 
-template <typename T, class MemModel>
+template <typename T>
 KOKKOS_INLINE_FUNCTION T estimate_dt_(const FlowStates<T>& flow_state,
                                       const FlowStates<T>& face_fs,
-                                      const GridBlock<MemModel, T>& grid,
+                                      const Cells<T>& cells,
+                                      const Interfaces<T>& interfaces,
                                       const IdealGas<T>& gas_model,
                                       const TransportProperties<T>& trans_prop,
                                       bool viscous, Ibis::real viscous_signal_factor,
                                       const size_t cell_i) {
-    CellFaces<T> cell_interfaces = grid.cells().faces();
-    Interfaces<T> interfaces = grid.interfaces();
-    Cells<T> cells = grid.cells();
-    // FlowStates<T> face_fs = viscous_flux_.face_fs();
-
-    auto cell_face_ids = cell_interfaces.face_ids(cell_i);
+    auto cell_face_ids = cells.faces().face_ids(cell_i);
 
     T vx = flow_state.vel.x(cell_i);
     T vy = flow_state.vel.y(cell_i);
@@ -419,7 +415,6 @@ Ibis::real FiniteVolume<T, MemModel>::estimate_dt(const FlowStates<T>& flow_stat
                                                   IdealGas<T>& gas_model,
                                                   TransportProperties<T>& trans_prop) {
     size_t num_cells = grid.num_cells();
-    CellFaces<T> cell_interfaces = grid.cells().faces();
     Interfaces<T> interfaces = grid.interfaces();
     Cells<T> cells = grid.cells();
     const FlowStates<T> face_fs = viscous_flux_.face_fs();
@@ -429,8 +424,8 @@ Ibis::real FiniteVolume<T, MemModel>::estimate_dt(const FlowStates<T>& flow_stat
     return Ibis::parallel_reduce<Min<Ibis::real>, MemModel>(
         "FV::signal_frequency", num_cells,
         KOKKOS_LAMBDA(const size_t cell_i, Ibis::real& dt_utd) {
-            T local_dt = estimate_dt_(flow_state, face_fs, grid, gas_model, trans_prop,
-                                      viscous, viscous_signal_factor, cell_i);
+            T local_dt = estimate_dt_(flow_state, face_fs, cells, interfaces, gas_model,
+                                      trans_prop, viscous, viscous_signal_factor, cell_i);
             dt_utd = Ibis::min(Ibis::real_part(local_dt), dt_utd);
         });
 }
@@ -443,7 +438,6 @@ void FiniteVolume<T, MemModel>::estimate_dt(Ibis::Array1D<Ibis::real>& dt,
                                             TransportProperties<T>& trans_prop,
                                             Ibis::real cfl) {
     size_t num_cells = grid.num_cells();
-    CellFaces<T> cell_interfaces = grid.cells().faces();
     Interfaces<T> interfaces = grid.interfaces();
     Cells<T> cells = grid.cells();
     const FlowStates<T> face_fs = viscous_flux_.face_fs();
@@ -452,8 +446,8 @@ void FiniteVolume<T, MemModel>::estimate_dt(Ibis::Array1D<Ibis::real>& dt,
 
     return Ibis::parallel_for(
         "FV::signal_frequency", num_cells, KOKKOS_LAMBDA(const size_t cell_i) {
-            T local_dt = estimate_dt_(flow_state, face_fs, grid, gas_model, trans_prop,
-                                      viscous, viscous_signal_factor, cell_i);
+            T local_dt = estimate_dt_(flow_state, face_fs, cells, interfaces, gas_model,
+                                      trans_prop, viscous, viscous_signal_factor, cell_i);
             dt(cell_i) = cfl * Ibis::real_part(local_dt);
         });
 }

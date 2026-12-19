@@ -192,15 +192,15 @@ void InternalCopyReflectNormal<T, MemModel>::apply(
             T z = fs.vel.z(valid_cell);
 
             // the face coordinates
-            T norm_x = grid.interfaces().norm().x(face_id);
-            T norm_y = grid.interfaces().norm().y(face_id);
-            T norm_z = grid.interfaces().norm().z(face_id);
-            T tan1_x = grid.interfaces().tan1().x(face_id);
-            T tan1_y = grid.interfaces().tan1().y(face_id);
-            T tan1_z = grid.interfaces().tan1().z(face_id);
-            T tan2_x = grid.interfaces().tan2().x(face_id);
-            T tan2_y = grid.interfaces().tan2().y(face_id);
-            T tan2_z = grid.interfaces().tan2().z(face_id);
+            T norm_x = interfaces.norm().x(face_id);
+            T norm_y = interfaces.norm().y(face_id);
+            T norm_z = interfaces.norm().z(face_id);
+            T tan1_x = interfaces.tan1().x(face_id);
+            T tan1_y = interfaces.tan1().y(face_id);
+            T tan1_z = interfaces.tan1().z(face_id);
+            T tan2_x = interfaces.tan2().x(face_id);
+            T tan2_y = interfaces.tan2().y(face_id);
+            T tan2_z = interfaces.tan2().z(face_id);
 
             // the velocity in the valid cell in the interface coordinates
             // with the component normal to the interface negated
