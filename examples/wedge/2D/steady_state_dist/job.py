@@ -21,7 +21,7 @@ config.solver = SteadyState(
     plot_frequency=100,
     diagnostics_frequency=1,
     tolerance=1e-10,
-    linear_solver=Gmres(tol=1e-1, max_iters=100),
+    linear_solver=Gmres(tol=1e-1, max_iters=100, preconditioner=None),
 )
 
 # `ibis partition` writes one block_<i>.su2 file per partition. The blocks must

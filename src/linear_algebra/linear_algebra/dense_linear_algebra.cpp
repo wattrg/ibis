@@ -24,7 +24,7 @@ Ibis::Vector<Ibis::real> large_test_vector() {
 
 TEST_CASE("Ibis::norm2") {
     auto x = small_test_vector();
-    CHECK(Ibis::norm2(x) == doctest::Approx(Ibis::sqrt(16.25)));
+    CHECK(Ibis::norm2<SharedMem>(x) == doctest::Approx(Ibis::sqrt(16.25)));
 }
 
 TEST_CASE("Ibis::scale_in_place") {
@@ -188,7 +188,7 @@ TEST_CASE("Ibis::dot") {
     b_h(2) = 4.0;
     b.deep_copy_space(b_h);
 
-    Ibis::real dot = Ibis::dot(a, b);
+    Ibis::real dot = Ibis::dot<SharedMem>(a, b);
 
     CHECK(dot == 20.0);
 }

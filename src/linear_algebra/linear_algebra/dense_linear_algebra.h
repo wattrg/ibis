@@ -3,6 +3,7 @@
 
 #include <util/numeric_types.h>
 #include <util/types.h>
+#include <parallel/parallel.h>
 
 #include <Kokkos_Core.hpp>
 
@@ -190,22 +191,19 @@ private:
     Array2D<T, Layout, MemSpace> data_;
 };
 
-template <typename T, class ExecSpace, class Layout, class MemSpace>
+template <class MemModel, typename T, class ExecSpace, class Layout, class MemSpace>
 T norm2(const Vector<T, ExecSpace, Layout, MemSpace>& vec) {
-    return Ibis::sqrt(norm2_squared(vec));
+    return Ibis::sqrt(norm2_squared<MemModel>(vec));
 }
 
-template <typename T, class ExecSpace, class Layout, class MemSpace>
+template <class MemModel, typename T, class ExecSpace, class Layout, class MemSpace>
 T norm2_squared(const Vector<T, ExecSpace, Layout, MemSpace>& vec) {
-    T norm2 = T(0.0);
-    Kokkos::parallel_reduce(
+    return Ibis::parallel_reduce<Sum<T>, MemModel>(
         "Vector::norm2", Kokkos::RangePolicy<ExecSpace>(0, vec.size()),
         KOKKOS_LAMBDA(const size_t i, T& utd) {
             T value = vec(i);
             utd += value * value;
-        },
-        Kokkos::Sum<T>(norm2));
-    return norm2;
+        });
 }
 
 template <typename T, class ExecSpace, class Layout, class MemSpace>
@@ -403,16 +401,27 @@ void upper_triangular_solve(const Matrix<T, ExecSpace, MatrixLayout, MemSpace> A
     }
 }
 
-template <typename T, class ExecSpace, class Layout1, class Layout2, class MemSpace>
+// template <typename T, class ExecSpace, class Layout1, class Layout2, class MemSpace>
+// T dot(const Vector<T, ExecSpace, Layout1, MemSpace>& vec1,
+//       const Vector<T, ExecSpace, Layout2, MemSpace>& vec2) {
+//     assert(vec1.size() == vec2.size());
+//     T dot_product;
+//     Kokkos::parallel_reduce(
+//         "Ibis::Vector::dot", Kokkos::RangePolicy<ExecSpace>(0, vec1.size()),
+//         KOKKOS_LAMBDA(const size_t i, T& utd) { utd += vec1(i) * vec2(i); },
+//         Kokkos::Sum<T>(dot_product));
+//     return dot_product;
+// }
+
+template <class MemModel, typename T, class ExecSpace, class Layout1, class Layout2, class MemSpace>
 T dot(const Vector<T, ExecSpace, Layout1, MemSpace>& vec1,
       const Vector<T, ExecSpace, Layout2, MemSpace>& vec2) {
     assert(vec1.size() == vec2.size());
-    T dot_product;
-    Kokkos::parallel_reduce(
+    return Ibis::parallel_reduce<Sum<T>, MemModel>(
         "Ibis::Vector::dot", Kokkos::RangePolicy<ExecSpace>(0, vec1.size()),
-        KOKKOS_LAMBDA(const size_t i, T& utd) { utd += vec1(i) * vec2(i); },
-        Kokkos::Sum<T>(dot_product));
-    return dot_product;
+        KOKKOS_LAMBDA(const size_t i, T& utd) {
+            utd += vec1(i) * vec2(i);
+        });
 }
 
 // Invert A (N x N) into Ainv (N x N) via Gauss-Jordan with partial pivoting.

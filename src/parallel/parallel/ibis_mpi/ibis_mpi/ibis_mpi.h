@@ -4,14 +4,12 @@
 #ifdef Ibis_ENABLE_MPI
 
 #include <ibis_kokkos/ibis_kokkos.h>
+#include <ibis_mpi/ibis_mpi_types.h>
 #include <mpi.h>
 #include <parallel/parallel.h>
 #include <util/types.h>
 
 namespace Ibis {
-
-template <typename Type>
-struct MpiDataType;
 
 // Map between Ibis reduction types and MPI reduction types
 template <typename Reduction>

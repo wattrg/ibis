@@ -33,6 +33,7 @@ public:
     // virtual void update_preconditioner() = 0;
 };
 
+template <class MemModel>
 class Gmres : public IterativeLinearSolver {
 public:
     using MemSpace = Ibis::DefaultMemSpace;
@@ -90,6 +91,7 @@ public:  // this has to be public to access from inside kernels
     Ibis::Vector<Ibis::real, HostExecSpace> h_rotated_;
 };
 
+template <class MemModel>
 class FGmres : public IterativeLinearSolver {
 public:
     using HostExecSpace = Ibis::DefaultHostExecSpace;
@@ -120,7 +122,7 @@ private:
     std::shared_ptr<LinearSystem> precondition_system_;
 
     // the inner gmres
-    Gmres preconditioner_;
+    Gmres<MemModel> preconditioner_;
 
 public:  // this has to be public to access from inside kernels
     // memory

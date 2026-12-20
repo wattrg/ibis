@@ -69,13 +69,13 @@ void Jfnk<MemModel>::init_linear_solver(json config) {
             spdlog::error("Unknown preconditioner: {}", unknown_preconditioner);
             throw new std::runtime_error("Unknown preconditioner");
         }
-        gmres_ = std::make_unique<Gmres>(system_, precondition_system_, precondition_solver_,
+        gmres_ = std::make_unique<Gmres<MemModel>>(system_, precondition_system_, precondition_solver_,
                                         config.at("linear_solver"));
     } else if (config.at("linear_solver").at("type") == "fgmres") {
         std::shared_ptr<LinearSystem> precondition_system = system_->preconditioner();
         precondition_system_ =
             std::dynamic_pointer_cast<PseudoTransientLinearSystem>(precondition_system);
-        gmres_ = std::make_unique<FGmres>(system_, precondition_system_,
+        gmres_ = std::make_unique<FGmres<MemModel>>(system_, precondition_system_,
                                           config.at("linear_solver"));
     } else {
         std::string unknown_linear_solver = config.at("linear_solver").at("type");

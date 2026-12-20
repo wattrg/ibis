@@ -81,7 +81,8 @@ LinearSolveResult::LinearSolveResult(bool success_, size_t n_iters_, Ibis::real 
 
 LinearSolveResult::LinearSolveResult() : LinearSolveResult(false, 0, -1.0, -1.0) {}
 
-Gmres::Gmres(std::shared_ptr<LinearSystem> system,
+template <class MemModel>
+Gmres<MemModel>::Gmres(std::shared_ptr<LinearSystem> system,
              std::shared_ptr<LinearSystem> preconditioner_system,
              std::shared_ptr<DirectLinearSolver> preconditioner, const size_t max_iters,
              Ibis::real tol) {
@@ -127,14 +128,16 @@ Gmres::Gmres(std::shared_ptr<LinearSystem> system,
     }
 }
 
-Gmres::Gmres(std::shared_ptr<LinearSystem> system,
+template <class MemModel>
+Gmres<MemModel>::Gmres(std::shared_ptr<LinearSystem> system,
              std::shared_ptr<LinearSystem> precondition_system,
              std::shared_ptr<DirectLinearSolver> preconditioner_solver,
              json config)
     : Gmres(system, precondition_system, preconditioner_solver,
             config.at("max_iters"), config.at("tol")) {}
 
-LinearSolveResult Gmres::solve(Ibis::Vector<Ibis::real>& x0) {
+template <class MemModel>
+LinearSolveResult Gmres<MemModel>::solve(Ibis::Vector<Ibis::real>& x0) {
     // zero out (or set to identity matrix) memory
     Q0_.set_to_identity();
     Q1_.set_to_identity();
@@ -146,7 +149,7 @@ LinearSolveResult Gmres::solve(Ibis::Vector<Ibis::real>& x0) {
 
     // initialise the intial residuals and first krylov vector
     compute_r0_(system_, x0, r0_, w_);
-    Ibis::real beta = Ibis::norm2(r0_);
+    Ibis::real beta = Ibis::norm2<MemModel>(r0_);
     if (beta < tol_) {
         // the initial guess is within the tolerance
         return LinearSolveResult{true, 0, tol_, beta};
@@ -166,10 +169,10 @@ LinearSolveResult Gmres::solve(Ibis::Vector<Ibis::real>& x0) {
         system_->matrix_vector_product(z_, w_);
         for (size_t i = 0; i < j + 1; i++) {
             auto vi = krylov_vectors_.column(i);
-            H0_(i, j) = Ibis::dot(w_, vi);
+            H0_(i, j) = Ibis::dot<MemModel>(w_, vi);
             Ibis::add_scaled_vector(w_, vi, -H0_(i, j));
         }
-        H0_(j + 1, j) = Ibis::norm2(w_);
+        H0_(j + 1, j) = Ibis::norm2<MemModel>(w_);
         Ibis::scale(w_, v_, 1.0 / H0_(j + 1, j));
         krylov_vectors_.column(j + 1).deep_copy_layout(v_);
 
@@ -208,6 +211,8 @@ LinearSolveResult Gmres::solve(Ibis::Vector<Ibis::real>& x0) {
 
     return result;
 }
+template class Gmres<SharedMem>;
+template class Gmres<Mpi>;
 
 // void Gmres::update_preconditioner() {
 //     if (precondition_solver_) {
@@ -215,7 +220,8 @@ LinearSolveResult Gmres::solve(Ibis::Vector<Ibis::real>& x0) {
 //     }
 // }
 
-FGmres::FGmres(std::shared_ptr<LinearSystem> system, const size_t max_iters,
+template <class MemModel>
+FGmres<MemModel>::FGmres(std::shared_ptr<LinearSystem> system, const size_t max_iters,
                Ibis::real tol, std::shared_ptr<LinearSystem> precondition_system,
                const size_t max_precondition_iters, Ibis::real precondition_tol) {
     tol_ = tol;
@@ -255,17 +261,19 @@ FGmres::FGmres(std::shared_ptr<LinearSystem> system, const size_t max_iters,
 
     // The preconditioner system of equations, and gmres to solve it
     precondition_system_ = precondition_system;
-    preconditioner_ = Gmres(precondition_system, nullptr, nullptr, max_precondition_iters,
+    preconditioner_ = Gmres<MemModel>(precondition_system, nullptr, nullptr, max_precondition_iters,
                             precondition_tol);
 }
 
-FGmres::FGmres(std::shared_ptr<LinearSystem> system,
+template <class MemModel>
+FGmres<MemModel>::FGmres(std::shared_ptr<LinearSystem> system,
                std::shared_ptr<LinearSystem> preconditioner, json config)
     : FGmres(system, config.at("max_iters"), config.at("tolerance"), preconditioner,
              config.at("max_preconditioner_iters"),
              config.at("preconditioner_tolerance")) {}
 
-LinearSolveResult FGmres::solve(Ibis::Vector<Ibis::real>& x) {
+template <class MemModel>
+LinearSolveResult FGmres<MemModel>::solve(Ibis::Vector<Ibis::real>& x) {
     // zero out (or set to identity matrix) memory
     Q0_.set_to_identity();
     Q1_.set_to_identity();
@@ -277,7 +285,7 @@ LinearSolveResult FGmres::solve(Ibis::Vector<Ibis::real>& x) {
 
     // initialise the intial residuals and first krylov vector
     compute_r0_(system_, x, r0_, w_);
-    Ibis::real beta = Ibis::norm2(r0_);
+    Ibis::real beta = Ibis::norm2<MemModel>(r0_);
     if (beta < tol_) {
         // the initial guess is within the tolerance
         return LinearSolveResult{true, 0, tol_, beta};
@@ -298,10 +306,10 @@ LinearSolveResult FGmres::solve(Ibis::Vector<Ibis::real>& x) {
         system_->matrix_vector_product(z_, w_);
         for (size_t i = 0; i < j + 1; i++) {
             auto vi = krylov_vectors_.column(i);
-            H0_(i, j) = Ibis::dot(w_, vi);
+            H0_(i, j) = Ibis::dot<MemModel>(w_, vi);
             Ibis::add_scaled_vector(w_, vi, -H0_(i, j));
         }
-        H0_(j + 1, j) = Ibis::norm2(w_);
+        H0_(j + 1, j) = Ibis::norm2<MemModel>(w_);
         Ibis::scale(w_, v_, 1.0 / H0_(j + 1, j));
         krylov_vectors_.column(j + 1).deep_copy_layout(v_);
 
@@ -335,6 +343,8 @@ LinearSolveResult FGmres::solve(Ibis::Vector<Ibis::real>& x) {
 
     return result;
 }
+template class FGmres<SharedMem>;
+template class FGmres<Mpi>;
 
 
 #ifndef DOCTEST_CONFIG_DISABLE
@@ -415,7 +425,7 @@ TEST_CASE("GMRES") {
 
     std::shared_ptr<LinearSystem> sys{new TestLinearSystem()};
 
-    Gmres solver{sys, nullptr, nullptr, 5, 1e-14};
+    Gmres<SharedMem> solver{sys, nullptr, nullptr, 5, 1e-14};
     Ibis::Vector<Ibis::real> x{"x", 5};
     LinearSolveResult result = solver.solve(x);
 
@@ -544,7 +554,7 @@ TEST_CASE("RPGMRES") {
             new ILU<SharedMem>(precondition_sys, 0)};
         auto ilu = std::dynamic_pointer_cast<ILU<SharedMem>>(precondition_solver);
         ilu->update_decomposition();
-        Gmres solver{sys, precondition_sys, precondition_solver, 5, 1e-14};
+        Gmres<SharedMem> solver{sys, precondition_sys, precondition_solver, 5, 1e-14};
         Ibis::Vector<Ibis::real> x{"x", 5};
         LinearSolveResult result = solver.solve(x);
 
@@ -656,7 +666,7 @@ TEST_CASE("FGMRES") {
     std::shared_ptr<LinearSystem> preconditioner{
         new TestLinearSystem(precondition_matrix)};
 
-    FGmres solver{sys, 5, 1e-14, preconditioner, 2, 1e-1};
+    FGmres<SharedMem> solver{sys, 5, 1e-14, preconditioner, 2, 1e-1};
     Ibis::Vector<Ibis::real> x{"x", 5};
     LinearSolveResult result = solver.solve(x);
 
