@@ -98,7 +98,7 @@ int RungeKutta<MemModel>::initialise() {
     // compute the initial residuals, and begin the residuals file
     function_eval_(flow_, conserved_quantities_, 0);
     if (residuals_every_n_steps_ > 0 || residual_frequency_ > 0) {
-        {
+        if (is_master_()) {
             std::ofstream residual_file("log/residuals.dat", std::ios_base::out);
             residual_file << "time step wall_clock global mass momentum_x momentum_y "
                              "momentum_z energy\n";
@@ -243,9 +243,12 @@ bool RungeKutta<MemModel>::residuals_this_step(unsigned int step) {
 template <class MemModel>
 bool RungeKutta<MemModel>::write_residuals(unsigned int step, Ibis::real wc) {
     spdlog::debug("Writing residuals at step {}", step);
+    // the norms are a global reduction, so all ranks must compute them
     ConservedQuantitiesNorm<Ibis::real> norms = L2_norms();
-    std::ofstream residual_file("log/residuals.dat", std::ios_base::app);
-    norms.write_to_file(residual_file, wc, t_, step);
+    if (is_master_()) {
+        std::ofstream residual_file("log/residuals.dat", std::ios_base::app);
+        norms.write_to_file(residual_file, wc, t_, step);
+    }
     time_since_last_residual_ = 0;
     return true;
 }

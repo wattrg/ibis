@@ -32,7 +32,9 @@ int Solver::solve() {
     for (size_t step = 0; step < max_step(); step++) {
         int result = take_step(step);
 
-        if (is_master && residuals_this_step(step)) {
+        // Every rank must take part, since computing the residual norms may involve
+        // a global reduction. Only the master rank writes to file.
+        if (residuals_this_step(step)) {
             write_residuals(step, sw.elapsed().count());
         }
 

@@ -479,7 +479,7 @@ int SteadyState<MemModel>::initialise() {
     int jfnk_init = jfnk_.initialise();
 
     // start the diagnostics files
-    if (diagnostics_frequency_ > 0) {
+    if (diagnostics_frequency_ > 0 && is_master_()) {
         // absolute residuals
         std::ofstream abs_residual_file("log/absolute_residuals.dat", std::ios_base::out);
         abs_residual_file << "step sim_time wall_clock global mass momentum_x momentum_y "
@@ -570,6 +570,9 @@ std::string SteadyState<MemModel>::stop_reason(unsigned int step) {
 
 template <class MemModel>
 bool SteadyState<MemModel>::write_residuals(unsigned int step, Ibis::real wc) {
+    // the norms have already been reduced across all ranks by the JFNK solver
+    if (!is_master_()) return true;
+
     spdlog::debug("Writing residuals at step {}", step);
 
     // the absolute residuals
