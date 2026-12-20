@@ -37,12 +37,16 @@ int run(int argc, char* argv[]) {
     json directories = read_directories();
     json config = read_config(directories);
 
-    print_header();
-    print_config_info(config);
 
     std::string grid_dir = directories.at("grid_dir");
     std::string flow_dir = directories.at("flow_dir");
     Ibis::initialise<MemModel>(argc, argv);
+
+    if (Ibis::get_world_rank<MemModel>() == 0) {
+        print_header();
+        print_config_info(config);
+    }
+
     int result;
 
     {

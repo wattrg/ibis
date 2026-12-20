@@ -485,6 +485,15 @@ public:
     std::unordered_map<size_t, size_t> setup_internal_boundaries(const GridIO& grid_io) {
         std::vector<CellMapping> internal_boundaries = grid_io.cell_mapping();
 
+        // A cell can have more than one face on the boundary with the same block, so
+        // cell ids alone don't give a unique order. Start from the order of the global
+        // face ids, which both blocks agree on, so that the stable sort below orders
+        // these faces the same way in both blocks.
+        std::sort(internal_boundaries.begin(), internal_boundaries.end(),
+                  [](const CellMapping& a, const CellMapping& b) {
+                      return a.global_face < b.global_face;
+                  });
+
         // map for each external block, which cells connect to which cells
         std::unordered_map<size_t, std::vector<InternalBoundaryMap>>
             internal_boundary_map;
@@ -518,18 +527,22 @@ public:
         // of the block with the lower grid id.
         size_t id = id_;
         for (auto& [other_block, boundary_map] : internal_boundary_map) {
-            std::sort(boundary_map.begin(), boundary_map.end(),
-                      [id, other_block](const InternalBoundaryMap& a,
-                                        const InternalBoundaryMap& b) {
-                          if (id < other_block) {
-                              return a.local_cell_id < b.local_cell_id;
-                          } else {
-                              return a.mapped_cell_local_id < b.mapped_cell_local_id;
-                          }
-                      });
+            std::stable_sort(
+                boundary_map.begin(), boundary_map.end(),
+                [id, other_block](const InternalBoundaryMap& a,
+                                  const InternalBoundaryMap& b) {
+                    if (id < other_block) {
+                        return a.local_cell_id < b.local_cell_id;
+                    } else {
+                        return a.mapped_cell_local_id < b.mapped_cell_local_id;
+                    }
+                });
         }
 
-        for (auto& [other_block, cells] : internal_boundary_map) {
+        // The communicators are indexed in the same order as other_blocks_, so we have
+        // to loop over other_blocks_ here. The iteration order of the unordered_map
+        // is unspecified.
+        for (size_t other_block : other_blocks_) {
             internal_boundary_map_.insert(
                 {other_block,
                  Field<InternalBoundaryMap, array_layout, memory_space>(

@@ -44,7 +44,7 @@ MPI_TEST_CASE("internal boundary map order", 2) {
     json config_other = build_config(other_block);
     GridBlock<Mpi, Ibis::real> block_other_dev("../../../src/grid/test", config_other);
     auto block_other_host = block_other_dev.host_mirror();
-    block_host.deep_copy(block_dev);
+    block_other_host.deep_copy(block_other_dev);
 
     for (size_t cell_i = 0; cell_i < block_host.internal_boundary_map(other_block).size();
          cell_i++) {
@@ -53,6 +53,12 @@ MPI_TEST_CASE("internal boundary map order", 2) {
         size_t other_block_mapped_cell_id =
             block_other_host.internal_boundary_map(block)(cell_i).mapped_cell_local_id;
         CHECK(local_cell_id == other_block_mapped_cell_id);
+
+        size_t mapped_cell_id =
+            block_host.internal_boundary_map(other_block)(cell_i).mapped_cell_local_id;
+        size_t other_block_local_cell_id =
+            block_other_host.internal_boundary_map(block)(cell_i).local_cell_id;
+        CHECK(mapped_cell_id == other_block_local_cell_id);
     }
 }
 

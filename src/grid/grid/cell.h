@@ -228,34 +228,13 @@ public:
     KOKKOS_INLINE_FUNCTION
     Vector3s<T, array_layout, memory_space>& centroids() { return centroid_; }
 
+    // Defined in cell.cpp, and explicitly instantiated there, so the device
+    // lambda is compiled in only one object file. When several object files
+    // compiled it from this header, nvcc's extended lambda wrapper could end up
+    // reading a function pointer set by another object file's copy, which was
+    // null, and segfaulted.
     void compute_centroids(const Vertices<T, execution_space, array_layout>& vertices,
-                           const Interfaces<T, execution_space, array_layout>& faces) {
-        // for the moment, we're using the arithmatic average
-        // of the points as the centroid. For cells that aren't
-        // nicely shaped, this could be a very bad approximation
-        (void)faces;
-        auto centroid = centroid_;
-        auto vertex_ids = vertex_ids_;
-        Kokkos::parallel_for(
-            "Cells::compute_centroid",
-            Kokkos::RangePolicy<execution_space>(0, num_valid_cells_),
-            KOKKOS_LAMBDA(const size_t i) {
-                auto cell_vertices = vertex_ids(i);
-                size_t n_vertices = cell_vertices.size();
-                T x = 0.0;
-                T y = 0.0;
-                T z = 0.0;
-                for (size_t v_idx = 0; v_idx < n_vertices; v_idx++) {
-                    size_t vertex_id = cell_vertices(v_idx);
-                    x += vertices.positions().x(vertex_id);
-                    y += vertices.positions().y(vertex_id);
-                    z += vertices.positions().z(vertex_id);
-                }
-                centroid.x(i) = x / n_vertices;
-                centroid.y(i) = y / n_vertices;
-                centroid.z(i) = z / n_vertices;
-            });
-    }
+                           const Interfaces<T, execution_space, array_layout>& faces);
 
     void compute_volumes(const Vertices<T, execution_space, array_layout>& vertices,
                          const Interfaces<T, execution_space, array_layout>& faces) {

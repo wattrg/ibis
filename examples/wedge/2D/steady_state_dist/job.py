@@ -10,7 +10,7 @@ gas_model.update_thermo_from_rhoT(gas_state)
 vx = mach * gas_model.speed_of_sound(gas_state)
 flow_state = FlowState(gas=gas_state, vx=vx)
 
-config.convective_flux = ConvectiveFlux(flux_calculator=Hanel(), reconstruction_order=2)
+config.convective_flux = ConvectiveFlux(flux_calculator=Hanel(), reconstruction_order=1)
 
 config.gas_model = gas_model
 
