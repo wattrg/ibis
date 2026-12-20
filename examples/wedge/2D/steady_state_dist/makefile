@@ -1,9 +1,9 @@
-NUM_PROCS = 2
+NP = 2
 
 .PHONY: grid
 grid:
 	python grid.py
-	ibis partition -f grid.su2 -o partitioned_grid -n ${NUM_PROCS}
+	ibis partition -f grid.su2 -o partitioned_grid -n ${NP}
 
 .PHONY: job
 job: grid
@@ -14,7 +14,7 @@ prep: job
 
 .PHONY: run
 run:
-	mpirun -np ${NUM_PROCS} ibis run-dist
+	mpirun -np ${NP} ibis run-dist
 
 .PHONY: post
 post:

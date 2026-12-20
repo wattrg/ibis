@@ -20,7 +20,12 @@ config.solver = SteadyState(
     diagnostics_frequency=1,
     tolerance=1e-10,
     linear_solver=Gmres(
-        tol=1e-2, max_iters=20, preconditioner=Ilu(gmres_iters_before_recompute=5)
+        tol=1e-2,
+        max_iters=20,
+        # preconditioner=ReducedBasis(basis_rank=5),
+        # tol=1e-2,
+        # max_iters=20,
+        # preconditioner=None,
     ),
 )
 

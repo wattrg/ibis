@@ -1,7 +1,9 @@
+NP = 2
+
 .PHONY: grid
 grid:
 	python grid.py
-	ibis partition -f grid.su2 -n 2 -o partitioned_grid
+	ibis partition -f grid.su2 -n ${NP} -o partitioned_grid
 
 .PHONY: job
 job: grid
@@ -12,7 +14,7 @@ prep: job
 
 .PHONY: run
 run:
-	mpirun -np 2 ibis run-dist
+	mpirun -np ${NP} ibis run-dist
 
 .PHONY: post
 post:
